@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>左膝裏の痛み — 原因と改善の比較デモ</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background: #0a0a1a;
+            color: #e0e0e0;
+            overflow: hidden;
+            height: 100vh;
+        }
+        #app {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr auto;
+            height: 100vh;
+            position: relative;
+        }
+        .scene-container { position: relative; overflow: hidden; }
+        .scene-container.problem { border-right: 2px solid rgba(248,113,113,0.3); }
+        .scene-container.solution { border-left: 2px solid rgba(74,222,128,0.3); }
+        canvas { display: block; }
+        .scene-label {
+            position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+            z-index: 10; padding: 10px 24px; border-radius: 12px;
+            font-size: 15px; font-weight: 700; letter-spacing: 1px; backdrop-filter: blur(12px);
+        }
+        .scene-label.problem-label { background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.3); color: #f87171; }
+        .scene-label.solution-label { background: rgba(74,222,128,0.15); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; }
+        .stress-overlay {
+            position: absolute; top: 60px; left: 16px; z-index: 10;
+            padding: 14px 18px; border-radius: 12px; backdrop-filter: blur(12px);
+            background: rgba(10,10,26,0.85); border: 1px solid rgba(255,255,255,0.08);
+            min-width: 200px;
+        }
+        .stress-overlay h4 { font-size: 11px; font-weight: 600; color: #a78bfa; margin-bottom: 10px; letter-spacing: 0.5px; }
+        .stress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; }
+        .stress-row .label { color: #999; }
+        .stress-row .val { font-weight: 600; font-family: 'Inter', monospace; }
+        .stress-bar-mini { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; margin-top: 2px; overflow: hidden; }
+        .stress-fill-mini { height: 100%; border-radius: 2px; transition: width 0.3s; }
+        .info-panel {
+            position: absolute; bottom: 16px; left: 16px; right: 16px; z-index: 10;
+            padding: 14px 18px; border-radius: 14px; backdrop-filter: blur(12px);
+            font-size: 11px; line-height: 1.7;
+        }
+        .info-panel.problem-info { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.15); }
+        .info-panel.solution-info { background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.15); }
+        .info-panel h3 { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+        .info-panel.problem-info h3 { color: #f87171; }
+        .info-panel.solution-info h3 { color: #4ade80; }
+        .info-panel p { color: #bbb; }
+        .info-panel strong { color: #fff; }
+        .center-divider {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 4px; height: 100%; z-index: 20;
+            background: linear-gradient(to bottom, rgba(248,113,113,0.5) 0%, rgba(167,139,250,0.5) 50%, rgba(74,222,128,0.5) 100%);
+        }
+        .center-label {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 30;
+            background: rgba(10,10,26,0.95); border: 1px solid rgba(167,139,250,0.4);
+            padding: 8px 16px; border-radius: 20px; font-size: 11px; font-weight: 600; color: #a78bfa;
+        }
+        .global-controls {
+            position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+            z-index: 30; display: flex; gap: 8px;
+        }
+        .global-controls button {
+            background: linear-gradient(135deg, #60a5fa, #a78bfa); border: none;
+            border-radius: 10px; padding: 10px 18px; color: #fff; font-size: 12px;
+            font-weight: 600; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; transition: all 0.2s;
+        }
+        .global-controls button:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(96,165,250,0.3); }
+        /* Bottom control panel */
+        .bottom-panel {
+            grid-column: 1 / 3;
+            background: rgba(15,15,30,0.98);
+            border-top: 1px solid rgba(255,255,255,0.08);
+            padding: 12px 24px;
+            display: flex; gap: 32px; align-items: center;
+            overflow-x: auto;
+        }
+        .ctrl-section { display: flex; gap: 16px; align-items: center; }
+        .ctrl-section h5 { font-size: 11px; font-weight: 600; color: #60a5fa; white-space: nowrap; letter-spacing: 0.5px; }
+        .slider-compact { display: flex; align-items: center; gap: 8px; }
+        .slider-compact label { font-size: 10px; color: #999; white-space: nowrap; min-width: 55px; }
+        .slider-compact input[type="range"] {
+            -webkit-appearance: none; width: 90px; height: 3px;
+            background: rgba(255,255,255,0.1); border-radius: 2px; outline: none;
+        }
+        .slider-compact input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 12px; height: 12px;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa); border-radius: 50%; cursor: pointer;
+        }
+        .slider-compact .sv { font-size: 10px; font-weight: 600; color: #fff; font-family: 'Inter', monospace; min-width: 32px; text-align: right; }
+        .ref-badge {
+            position: absolute; bottom: 120px; right: 16px; z-index: 10;
+            background: rgba(10,10,26,0.85); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px; padding: 8px 12px; font-size: 9px; color: #666; line-height: 1.5;
+            max-width: 220px;
+        }
+        .ref-badge a { color: #60a5fa; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="scene-container problem" id="scene-problem">
+            <div class="scene-label problem-label">❌ 現在の歩き方（膝裏に痛み）</div>
+            <div class="stress-overlay">
+                <h4>⚡ 左膝裏ストレス</h4>
+                <div class="stress-row"><span class="label">膝窩筋</span><span class="val" id="pop-p">—</span></div>
+                <div class="stress-bar-mini"><div class="stress-fill-mini" id="pop-bar-p" style="width:0%"></div></div>
+                <div class="stress-row" style="margin-top:6px"><span class="label">腓腹筋起始</span><span class="val" id="gas-p">—</span></div>
+                <div class="stress-bar-mini"><div class="stress-fill-mini" id="gas-bar-p" style="width:0%"></div></div>
+                <div class="stress-row" style="margin-top:6px"><span class="label">ハムストリング</span><span class="val" id="ham-p">—</span></div>
+                <div class="stress-bar-mini"><div class="stress-fill-mini" id="ham-bar-p" style="width:0%"></div></div>
+                <div class="stress-row" style="margin-top:6px"><span class="label">大腿四頭筋腱</span><span class="val" id="quad-p">—</span></div>
+                <div class="stress-bar-mini"><div class="stress-fill-mini" id="quad-bar-p" style="width:0%"></div></div>
+            </div>
+            <div class="info-panel problem-info">
+                <h3>🔴 膝窩筋オーバーロード</h3>
+                <p><strong>軸足外旋</strong>→脛骨外旋→膝窩筋が内旋を強制→<strong>膝裏に鈍痛</strong><br>
+                下山ではQ角が20°以上に増大し膝蓋大腿関節に体重の3-4倍の力[1]</p>
+            </div>
+        </div>
+
+        <div class="scene-container solution" id="scene-solution">
+            <div class="scene-label solution-label">✅ 改善された歩き方</div>
+            <div class="stress-overlay">
+                <h4>⚡ 左膝裏ストレス</h4>
+                <div class="stress-row"><span class="label">膝窩筋</span><span class="val" id="pop-s">—</span></div>
+                <div class="stress-bar-mini"><div class="stress-fill-mini" id="pop-bar-s" style="width:0%"></div></div>
+                <div class="stress-row" style="margin-top:6px"><span class="label">腓腹筋起始</span><span class="val" id="gas-s">—</span></div>
+                <div class="stress-bar-mini"><div class="stress-fill-mini" id="gas-bar-s" style="width:0%"></div></div>
+                <div class="stress-row" style="margin-top:6px"><span class="label">ハムストリング</span><span class="val" id="ham-s">—</span></div>
+                <div class="stress-bar-mini"><div class="stress-fill-mini" id="ham-bar-s" style="width:0%"></div></div>
+                <div class="stress-row" style="margin-top:6px"><span class="label">大腿四頭筋腱</span><span class="val" id="quad-s">—</span></div>
+                <div class="stress-bar-mini"><div class="stress-fill-mini" id="quad-bar-s" style="width:0%"></div></div>
+            </div>
+            <div class="info-panel solution-info">
+                <h3>🟢 改善（3つ）</h3>
+                <p><strong>①つま先直進</strong> 外旋0°→膝窩筋の負荷-70% /
+                <strong>②ストック2本</strong> 膝衝撃-25%[2] /
+                <strong>③短い歩幅</strong> 膝屈曲角を抑え偏心負荷↓[4]</p>
+            </div>
+            <div class="ref-badge">
+                📚 References<br>
+                [1] Kuster et al. (1997) <i>J Bone Joint Surg Br</i> 79(1):109-113<br>
+                [2] Schwameder et al. (1999) <i>J Sports Sci</i> 17(12):969-978<br>
+                [3] Kuster et al. (1995) <i>Knee Surg Sports Traumatol Arthrosc</i> 3(1):35-38
+            </div>
+        </div>
+
+        <div class="center-divider"></div>
+        <div class="center-label">← 問題 ｜ 改善 →</div>
+        <div class="global-controls">
+            <button id="playBtn" onclick="toggleAnim()">▶ 同時再生</button>
+            <button onclick="setFat(0)">0h</button>
+            <button onclick="setFat(6.5)">6.5h壁</button>
+            <button onclick="setFat(9)" id="fat9" style="opacity:1">9h</button>
+        </div>
+
+        <div class="bottom-panel">
+            <div class="ctrl-section">
+                <h5>🦶 左足アライメント（問題側）</h5>
+                <label style="font-size:10px;padding:4px 8px;border:1px solid rgba(248,113,113,0.4);background:rgba(248,113,113,0.15);color:#f87171;border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap"><input type="radio" name="align" value="bad" checked onchange="setAlign(8,15,5,-8)" style="display:none">軸足癖</label>
+                <label style="font-size:10px;padding:4px 8px;border:1px solid rgba(250,204,21,0.4);background:rgba(250,204,21,0.15);color:#facc15;border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap"><input type="radio" name="align" value="tape" onchange="setAlign(3,5,2,-3)" style="display:none">テーピング</label>
+                <label style="font-size:10px;padding:4px 8px;border:1px solid rgba(74,222,128,0.4);background:rgba(74,222,128,0.15);color:#4ade80;border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap"><input type="radio" name="align" value="ideal" onchange="setAlign(0,0,0,0)" style="display:none">理想(0°)</label>
+                <div class="slider-compact"><label>回内</label><input type="range" id="sl-pro" min="-20" max="20" value="8"><span class="sv" id="sv-pro">8°</span></div>
+                <div class="slider-compact"><label>外旋</label><input type="range" id="sl-toe" min="-25" max="25" value="15"><span class="sv" id="sv-toe">15°</span></div>
+                <div class="slider-compact"><label>膝外反</label><input type="range" id="sl-val" min="-20" max="20" value="5"><span class="sv" id="sv-val">5°</span></div>
+                <div class="slider-compact"><label>股関節IR</label><input type="range" id="sl-hip" min="-15" max="15" value="-8"><span class="sv" id="sv-hip">-8°</span></div>
+            </div>
+            <div class="ctrl-section">
+                <h5>⛰️ 条件（両側共通）</h5>
+                <label style="font-size:11px;color:#60a5fa;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="cb-poles" checked onchange="params.poles=this.checked" style="accent-color:#60a5fa">ストック2本</label>
+                <div class="slider-compact"><label>斜面</label><input type="range" id="sl-slope" min="5" max="40" value="25"><span class="sv" id="sv-slope">25°</span></div>
+                <div class="slider-compact"><label>疲労</label><input type="range" id="sl-fat" min="0" max="12" value="9" step="0.5"><span class="sv" id="sv-fat">9h</span></div>
+                <div class="slider-compact"><label>荷重</label><input type="range" id="sl-load" min="0" max="25" value="12"><span class="sv" id="sv-load">12kg</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+    // ============================================================
+    //  BIOMECHANICS REFERENCE VALUES (degrees → radians)
+    //  Sources:
+    //  [1] Kuster et al. 1997 J Bone Joint Surg Br 79(1):109-113
+    //      - Downhill patellofemoral force: up to 8x BW
+    //  [2] Schwameder et al. 1999 J Sports Sci 17(12):969-978
+    //      - Hiking poles reduce knee extensor moment by 12-25%
+    //  [3] Kuster et al. 1995 Knee Surg Sports Traumatol Arthrosc 3(1):35-38
+    //      - Downhill walk: knee flex at IC ~22°, peak stance ~44°
+    //  [4] Lay et al. 2006 J Biomech 39(9):1621-1628
+    //      - Decline walk: increased knee extensor moment, trunk lean
+    // ============================================================
+    const DEG = Math.PI / 180;
+
+    // Downhill gait reference angles (steep ~25° slope)
+    const GAIT = {
+        // HIP: positive = extension, negative = flexion (leg forward)
+        hipSwingFlex: -40 * DEG,   // max hip flexion in swing [3]
+        hipStanceExt:  -5 * DEG,   // near-neutral in late stance
+        // KNEE: positive = flexion (bend), 0 = straight
+        kneeIC:        22 * DEG,   // flexion at initial contact [3]
+        kneePeakStance:44 * DEG,   // peak flexion mid-stance [3]
+        kneeSwingPeak: 62 * DEG,   // peak swing flexion for clearance
+    };
+
+    let animating = false, animTime = 0;
+    let params = { pro: 8, toe: 15, val: 5, hip: -8, slope: 25, fat: 9, load: 12, poles: true };
+
+    function mk(id) { return document.getElementById(id); }
+
+    // Slider sync
+    document.querySelectorAll('.bottom-panel input[type="range"]').forEach(sl => {
+        sl.addEventListener('input', () => {
+            const key = sl.id.replace('sl-','');
+            const v = parseFloat(sl.value);
+            params[key] = v;
+            mk('sv-'+key).textContent = key === 'fat' ? v+'h' : key === 'load' ? v+'kg' : v+'°';
+        });
+    });
+
+    function setFat(h) {
+        params.fat = h;
+        mk('sl-fat').value = h;
+        mk('sv-fat').textContent = h + 'h';
+        document.querySelectorAll('.global-controls button').forEach((b,i) => { if(i>0) b.style.opacity='0.5'; });
+        if (h===0) document.querySelectorAll('.global-controls button')[1].style.opacity='1';
+        if (h===6.5) document.querySelectorAll('.global-controls button')[2].style.opacity='1';
+        if (h>=9) document.querySelectorAll('.global-controls button')[3].style.opacity='1';
+    }
+
+    function setAlign(pro, toe, val, hip) {
+        params.pro = pro; mk('sl-pro').value = pro; mk('sv-pro').textContent = pro + '°';
+        params.toe = toe; mk('sl-toe').value = toe; mk('sv-toe').textContent = toe + '°';
+        params.val = val; mk('sl-val').value = val; mk('sv-val').textContent = val + '°';
+        params.hip = hip; mk('sl-hip').value = hip; mk('sv-hip').textContent = hip + '°';
+    }
+
+    // ============================================================
+    // THREE.JS SCENE BUILDER
+    // ============================================================
+    function buildScene(containerId, isProblem) {
+        const ctr = mk(containerId);
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(isProblem ? 0x0d0a14 : 0x0a100d);
+
+        const camera = new THREE.PerspectiveCamera(38, ctr.clientWidth / ctr.clientHeight, 0.1, 100);
+        // Camera behind-side view to see knee bend clearly
+        camera.position.set(-1.5, 0.8, 2.0);
+        camera.lookAt(-0.1, 0.45, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(ctr.clientWidth, ctr.clientHeight);
+        renderer.shadowMap.enabled = true;
+        ctr.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0x445566, 0.6));
+        const dl = new THREE.DirectionalLight(0xffffff, 0.9);
+        dl.position.set(3, 6, 4); dl.castShadow = true; scene.add(dl);
+        const fl = new THREE.DirectionalLight(isProblem ? 0xff4444 : 0x44ff88, 0.3);
+        fl.position.set(-3, 3, -2); scene.add(fl);
+
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(8, 8),
+            new THREE.MeshStandardMaterial({ color: 0x151520, roughness: 0.95 })
+        );
+        ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+        const grid = new THREE.GridHelper(8, 16, 0x1a1a30, 0x12121e);
+        scene.add(grid);
+
+        const leg = buildBody(scene, isProblem);
+
+        // Orbit
+        let cA = -0.5, cH = 0.8, cD = 2.0, drag = false;
+        renderer.domElement.addEventListener('mousedown', () => drag = true);
+        renderer.domElement.addEventListener('mouseup', () => drag = false);
+        renderer.domElement.addEventListener('mousemove', e => {
+            if (drag) { cA += e.movementX * 0.01; cH = Math.max(0.2, Math.min(3, cH - e.movementY * 0.01)); }
+        });
+        renderer.domElement.addEventListener('wheel', e => { cD = Math.max(1, Math.min(5, cD + e.deltaY * 0.003)); });
+
+        return {
+            scene, camera, renderer, ctr, leg, ground, grid,
+            render() {
+                var sRad = params.slope * DEG;
+                ground.rotation.x = -Math.PI / 2 + sRad * 0.4;
+                grid.rotation.x = sRad * 0.4;
+                camera.position.set(Math.sin(cA)*cD, cH, Math.cos(cA)*cD);
+                camera.lookAt(-0.1, 0.45, 0);
+                renderer.render(scene, camera);
+            }
+        };
+    }
+
+    function bone(len, rad, col) {
+        const m = new THREE.Mesh(
+            new THREE.CylinderGeometry(rad, rad*0.88, len, 12),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.25, metalness: 0.65, transparent: true, opacity: 0.92 })
+        );
+        m.castShadow = true; return m;
+    }
+    function joint(rad, col) {
+        return new THREE.Mesh(
+            new THREE.SphereGeometry(rad, 16, 12),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.15, metalness: 0.7, emissive: col, emissiveIntensity: 0.12 })
+        );
+    }
+    function glow(col, sz) {
+        return new THREE.Mesh(
+            new THREE.SphereGeometry(sz, 16, 12),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0 })
+        );
+    }
+
+    function buildBody(scene, isP) {
+        const c = isP ? 0x6088cc : 0x50aa70;
+        const pc = isP ? 0xf87171 : 0x4ade80;
+
+        const root = new THREE.Group(); root.position.set(0, 1.05, 0); scene.add(root);
+
+        // Torso & pelvis
+        const pel = bone(0.12, 0.11, isP ? 0x445566 : 0x446655);
+        pel.rotation.z = Math.PI/2; pel.scale.x = 2; root.add(pel);
+        const torso = bone(0.5, 0.09, isP ? 0x556677 : 0x557766);
+        torso.position.y = 0.32; root.add(torso);
+        const head = joint(0.08, isP ? 0x667788 : 0x668877);
+        head.position.y = 0.65; root.add(head);
+
+        // === LEFT LEG (viewer's left from default camera) ===
+        const hipG = new THREE.Group(); hipG.position.set(0.11, 0, 0); root.add(hipG);
+        hipG.add(joint(0.045, c));
+
+        const femG = new THREE.Group(); hipG.add(femG);
+        const fem = bone(0.44, 0.042, c); fem.position.y = -0.22; femG.add(fem);
+
+        const knG = new THREE.Group(); knG.position.y = -0.44; femG.add(knG);
+        const knJ = joint(0.048, c); knG.add(knJ);
+
+        // Pain glows
+        const postGlow = glow(pc, 0.06); postGlow.position.set(0, 0, -0.04); postGlow.scale.set(1.5, 2.5, 2); knG.add(postGlow);
+        const popGlow = glow(pc, 0.04); popGlow.position.set(0.02, -0.03, -0.03); popGlow.scale.set(1.2, 1.5, 1.5); knG.add(popGlow);
+        const supGlow = glow(isP ? 0xfacc15 : 0x4ade80, 0.04); supGlow.position.set(0, 0.06, 0.03); supGlow.scale.set(1.3, 2, 1.3); knG.add(supGlow);
+
+        const tibG = new THREE.Group(); knG.add(tibG);
+        const tib = bone(0.40, 0.035, c); tib.position.y = -0.20; tibG.add(tib);
+
+        const ankG = new THREE.Group(); ankG.position.y = -0.40; tibG.add(ankG);
+        ankG.add(joint(0.03, c));
+
+        const footG = new THREE.Group(); ankG.add(footG);
+        const ft = bone(0.16, 0.025, c); ft.rotation.x = Math.PI/2; ft.position.set(0, -0.015, 0.06); footG.add(ft);
+
+        // === RIGHT LEG (dim) ===
+        const rHip = new THREE.Group(); rHip.position.set(-0.11, 0, 0); root.add(rHip);
+        rHip.add(joint(0.045, 0x555566));
+        const rFemG = new THREE.Group(); rHip.add(rFemG);
+        rFemG.add((() => { const b = bone(0.44, 0.042, 0x444455); b.position.y = -0.22; return b; })());
+        const rKnG = new THREE.Group(); rKnG.position.y = -0.44; rFemG.add(rKnG);
+        rKnG.add(joint(0.048, 0x555566));
+        const rTibG = new THREE.Group(); rKnG.add(rTibG);
+        rTibG.add((() => { const b = bone(0.40, 0.035, 0x444455); b.position.y = -0.20; return b; })());
+        const rAnkG = new THREE.Group(); rAnkG.position.y = -0.40; rTibG.add(rAnkG);
+        rAnkG.add(joint(0.03, 0x555566));
+        const rFtG = new THREE.Group(); rAnkG.add(rFtG);
+        rFtG.add((() => { const b = bone(0.16, 0.025, 0x444455); b.rotation.x = Math.PI/2; b.position.set(0,-0.015,0.06); return b; })());
+
+        // Sticks (both sides — visibility controlled by params.poles)
+        const sticks = [0,1].map(i => {
+            const s = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.008, 0.008, 1.1, 8),
+                new THREE.MeshStandardMaterial({ color: 0x999999, metalness: 0.8, roughness: 0.3 })
+            );
+            s.position.set(i===0 ? -0.35 : 0.35, 0.2, 0.15);
+            s.rotation.x = 0.08; root.add(s); return s;
+        });
+
+        return { root, hipG, femG, knG, tibG, ankG, footG, rFemG, rKnG, rTibG, rAnkG, rFtG, postGlow, popGlow, supGlow, knJ, fem, tib, sticks, isP };
+    }
+
+    // ============================================================
+    // GAIT ANIMATION
+    // Correct direction: tibG.rotation.x > 0 = knee FLEXION (bend)
+    //                    femG.rotation.x < 0 = hip FLEXION (leg forward)
+    // ============================================================
+    function animBody(leg, time) {
+        const spd = 1.3;
+        const t = time * spd;
+        const cycle = t % (Math.PI * 2);
+        const phase = Math.sin(cycle);
+
+        const fat = params.fat;
+        const slope = params.slope;
+        const load = params.load;
+        const fatMul = 1 + Math.max(0, (fat-4)*0.15) + Math.pow(Math.max(0, fat-6.5)*0.12, 2);
+        const slopeFactor = slope / 25;
+        // Patellofemoral force: 3.5-8x BW at steep decline [Kuster 1995]
+        const slopeStress = 1 + (slope - 10) * 0.06;
+        const loadMul = (77.8 + load) / 77.8;
+        // Body forward lean ~5-8 deg at 25 deg slope [Lay 2006]
+        leg.root.rotation.x = -(slope * 0.25 * DEG);
+
+        if (leg.isP) {
+            // Problem: external rotation & pronation from soccer pivot foot
+            const extRot = params.toe * DEG;
+            const pronation = params.pro * DEG;
+            const valgus = params.val * DEG;
+            const hipIR = params.hip * DEG;
+
+            // -- HIP FLEXION/EXTENSION --
+            // Swing: hip flexes (leg forward) → negative rotation.x
+            // Stance: hip extends (leg back) → less negative / slight positive
+            const hipAngle = phase > 0
+                ? GAIT.hipSwingFlex * slopeFactor * (0.5 + 0.5 * phase)  // swing: -40° peak
+                : GAIT.hipStanceExt * slopeFactor + phase * 10 * DEG;     // stance: near 0°, slight neg
+            leg.femG.rotation.x = hipAngle;
+            leg.femG.rotation.z = valgus * (0.5 + 0.5 * Math.max(0, -phase)); // valgus worse in stance
+
+            // -- KNEE FLEXION --
+            // POSITIVE = bend (correct anatomical direction)
+            // Stance: 22° at IC → 44° peak mid-stance [1][3]
+            // Swing: up to 62° for clearance, then extends
+            const kneeAngle = phase < 0
+                ? (GAIT.kneeIC + (GAIT.kneePeakStance - GAIT.kneeIC) * Math.abs(phase)) * slopeFactor  // stance: 22-44°
+                : (GAIT.kneeIC + phase * (GAIT.kneeSwingPeak - GAIT.kneeIC)) * slopeFactor;             // swing: 22-62°
+            leg.tibG.rotation.x = kneeAngle;
+
+            // Foot misalignment
+            leg.footG.rotation.y = extRot;   // toe-out
+            leg.footG.rotation.z = pronation; // pronation
+            leg.hipG.rotation.y = hipIR;     // hip rotation
+
+            // Right leg (opposite phase, normal alignment)
+            const rPhase = Math.sin(cycle + Math.PI);
+            leg.rFemG.rotation.x = rPhase > 0
+                ? GAIT.hipSwingFlex * slopeFactor * (0.5 + 0.5 * rPhase)
+                : GAIT.hipStanceExt * slopeFactor + rPhase * 10 * DEG;
+            const rKnee = rPhase < 0
+                ? (GAIT.kneeIC + (GAIT.kneePeakStance - GAIT.kneeIC) * Math.abs(rPhase)) * slopeFactor
+                : (GAIT.kneeIC + rPhase * (GAIT.kneeSwingPeak - GAIT.kneeIC)) * slopeFactor;
+            leg.rTibG.rotation.x = rKnee;
+
+            // Combined stress: alignment x slope x fatigue x load
+            const impact = Math.max(0, -phase);
+            const stressVals = calcStress('p', fat, slope, load, impact, params.poles);
+            leg.postGlow.material.opacity = Math.min(0.8, stressVals[0] * 0.008);
+            leg.postGlow.material.color.setHex(stressVals[0] > 50 ? 0xf87171 : 0xfacc15);
+            leg.popGlow.material.opacity = Math.min(0.7, stressVals[0] * 0.007);
+            leg.supGlow.material.opacity = Math.min(0.5, stressVals[0] * 0.005);
+            leg.knJ.material.emissive.setHex(stressVals[0] > 50 ? 0xf87171 : 0xfacc15);
+            leg.knJ.material.emissiveIntensity = Math.min(0.5, stressVals[0] * 0.005);
+        } else {
+            // Solution: SAME slope gait angles, only alignment is corrected
+            const hipAngle = phase > 0
+                ? GAIT.hipSwingFlex * slopeFactor * (0.5 + 0.5 * phase)
+                : GAIT.hipStanceExt * slopeFactor + phase * 10 * DEG;
+            leg.femG.rotation.x = hipAngle;
+            leg.femG.rotation.z = 0;
+
+            // Same knee angles as problem side (same slope = same physics)
+            const kneeAngle = phase < 0
+                ? (GAIT.kneeIC + (GAIT.kneePeakStance - GAIT.kneeIC) * Math.abs(phase)) * slopeFactor
+                : (GAIT.kneeIC + phase * (GAIT.kneeSwingPeak - GAIT.kneeIC)) * slopeFactor;
+            leg.tibG.rotation.x = kneeAngle;
+
+            leg.footG.rotation.y = 0;
+            leg.footG.rotation.z = 0;
+            leg.hipG.rotation.y = 0;
+
+            const rPhase = Math.sin(cycle + Math.PI);
+            leg.rFemG.rotation.x = rPhase > 0
+                ? GAIT.hipSwingFlex * slopeFactor * (0.5 + 0.5 * rPhase)
+                : GAIT.hipStanceExt * slopeFactor + rPhase * 10 * DEG;
+            const rKnee = rPhase < 0
+                ? (GAIT.kneeIC + (GAIT.kneePeakStance - GAIT.kneeIC) * Math.abs(rPhase)) * slopeFactor
+                : (GAIT.kneeIC + rPhase * (GAIT.kneeSwingPeak - GAIT.kneeIC)) * slopeFactor;
+            leg.rTibG.rotation.x = rKnee;
+
+            const impact = Math.max(0, -phase);
+            const stressVals = calcStress('s', fat, slope, load, impact, params.poles);
+            leg.postGlow.material.opacity = Math.min(0.3, stressVals[0] * 0.003);
+            leg.postGlow.material.color.setHex(stressVals[0] > 40 ? 0xfacc15 : 0x4ade80);
+            leg.popGlow.material.opacity = Math.min(0.2, stressVals[0] * 0.002);
+            leg.supGlow.material.opacity = Math.min(0.15, stressVals[0] * 0.0015);
+            leg.knJ.material.emissive.setHex(stressVals[0] > 40 ? 0xfacc15 : 0x4ade80);
+            leg.knJ.material.emissiveIntensity = Math.min(0.3, stressVals[0] * 0.003);
+        }
+
+        // Sticks: show/hide based on poles checkbox, animate if visible
+        if (leg.sticks) {
+            leg.sticks[0].visible = params.poles;
+            leg.sticks[1].visible = params.poles;
+            if (params.poles) {
+                leg.sticks[0].rotation.z = Math.sin(cycle + 0.5) * 0.04;
+                leg.sticks[1].rotation.z = Math.sin(cycle + Math.PI + 0.5) * 0.04;
+            }
+        }
+
+        leg.root.position.y = 1.05 + Math.abs(Math.sin(cycle * 2)) * 0.008;
+    }
+
+    // ============================================================
+    // UNIFIED STRESS MODEL
+    // One formula for both sides. Alignment magnitude interpolates
+    // between "ideal" and "misaligned" sensitivity.
+    // When problem-side sliders = 0°, stress = solution side (no poles).
+    // ============================================================
+    function calcStress(sfx, fat, slope, load, imp, hasPoles) {
+        const ids = ['pop','gas','ham','quad'];
+
+        // Alignment magnitude: 0 = ideal, 1 = full soccer habit
+        const toe = sfx === 'p' ? Math.abs(params.toe) : 0;
+        const pro = sfx === 'p' ? Math.abs(params.pro) : 0;
+        const val = sfx === 'p' ? Math.abs(params.val) : 0;
+        const hipR = sfx === 'p' ? Math.abs(params.hip) : 0;
+        const alignMag = Math.min(1, (toe/15 + pro/10 + val/12 + hipR/10) / 3);
+
+        // Environmental multipliers (same for both sides)
+        const slopeStress = 1 + (slope - 10) * 0.04;
+        const loadMul = (77.8 + load) / 77.8;
+        const poleFactor = hasPoles ? 0.75 : 1.0;  // [2] Schwameder 1999
+
+        // Per-muscle stress parameters: lerp from ideal→misaligned
+        // Calibrated so that:
+        //   軸足(align=1) + 9h + 25° + 12kg + imp=1 → pop=100%
+        //   テーピング(align≈0.39) + same → pop≈59%
+        //   理想(align=0) + same → pop≈33%
+        //   理想 + poles → pop≈25%
+        //   軸足 + 0h + 10° + 0kg → pop≈29% (fresh on flat)
+        const baseLo = [5, 3, 4, 3];     // ideal alignment
+        const baseHi = [20, 15, 18, 12]; // full soccer habit
+        const fatLo  = [1.0, 0.7, 0.9, 0.6];   // ideal fatigue sensitivity
+        const fatHi  = [2.8, 2.2, 2.6, 1.8];   // misaligned fatigue sensitivity
+        const impLo  = [4, 3, 3, 2];            // ideal impact sensitivity
+        const impHi  = [9, 8, 7, 6];            // misaligned impact sensitivity
+
+        const results = [];
+        ids.forEach((id, i) => {
+            const base = baseLo[i] + alignMag * (baseHi[i] - baseLo[i]);
+            const fS   = fatLo[i]  + alignMag * (fatHi[i]  - fatLo[i]);
+            const iS   = impLo[i]  + alignMag * (impHi[i]  - impLo[i]);
+
+            const raw = (base + fat * fS + imp * iS) * slopeStress * loadMul * poleFactor;
+            const v = Math.min(100, Math.round(raw));
+
+            const c = v < 30 ? '#4ade80' : v < 60 ? '#facc15' : '#f87171';
+            mk(id + '-' + sfx).textContent = v + '%';
+            mk(id + '-' + sfx).style.color = c;
+            mk(id + '-bar-' + sfx).style.width = v + '%';
+            mk(id + '-bar-' + sfx).style.background = c;
+            results.push(v);
+        });
+        return results;
+    }
+
+    // Init scenes
+    const pScene = buildScene('scene-problem', true);
+    const sScene = buildScene('scene-solution', false);
+
+    function toggleAnim() {
+        animating = !animating;
+        mk('playBtn').textContent = animating ? '⏸ 停止' : '▶ 同時再生';
+    }
+
+    function loop() {
+        requestAnimationFrame(loop);
+        if (animating) {
+            animTime += 0.016;
+            animBody(pScene.leg, animTime);
+            animBody(sScene.leg, animTime);
+        }
+        const pulse = 0.5 + Math.sin(Date.now() * 0.004) * 0.3;
+        [pScene.leg, sScene.leg].forEach(l => {
+            if (l.postGlow.material.opacity > 0.01) l.postGlow.scale.setScalar(1.5 + pulse * 0.5);
+        });
+        pScene.render();
+        sScene.render();
+    }
+
+    window.addEventListener('resize', () => {
+        [pScene, sScene].forEach(s => {
+            const w = s.ctr.clientWidth, h = s.ctr.clientHeight;
+            s.camera.aspect = w / h;
+            s.camera.updateProjectionMatrix();
+            s.renderer.setSize(w, h);
+        });
+    });
+
+    setFat(9);
+    loop();
+    </script>
+</body>
+</html>

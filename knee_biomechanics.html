@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>膝バイオメカニクス — 下山時の足ズレと膝上痛の関係</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background: #0a0a1a;
+            color: #e0e0e0;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #app {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            height: 100vh;
+        }
+
+        #canvas-container {
+            position: relative;
+            overflow: hidden;
+        }
+
+        canvas { display: block; }
+
+        .header-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 20px 28px;
+            background: linear-gradient(to bottom, rgba(10,10,26,0.95) 0%, transparent 100%);
+            z-index: 10;
+        }
+
+        .header-overlay h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+
+        .header-overlay p {
+            font-size: 12px;
+            color: #8888aa;
+            font-weight: 300;
+        }
+
+        .stress-indicator {
+            position: absolute;
+            bottom: 20px;
+            left: 28px;
+            background: rgba(10,10,26,0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 18px 22px;
+            z-index: 10;
+            min-width: 280px;
+        }
+
+        .stress-indicator h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: #a78bfa;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .stress-bar-container {
+            margin-bottom: 10px;
+        }
+
+        .stress-bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin-bottom: 4px;
+            color: #aaa;
+        }
+
+        .stress-bar-label .value {
+            font-weight: 600;
+            font-family: 'Inter', monospace;
+        }
+
+        .stress-bar {
+            height: 6px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .stress-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+
+        .panel {
+            background: rgba(15,15,30,0.98);
+            border-left: 1px solid rgba(255,255,255,0.06);
+            padding: 24px 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .panel-subtitle {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 16px;
+        }
+
+        .control-group {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .control-group h4 {
+            font-size: 12px;
+            font-weight: 600;
+            color: #60a5fa;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .slider-row {
+            margin-bottom: 14px;
+        }
+
+        .slider-row:last-child { margin-bottom: 0; }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .slider-label span {
+            font-size: 12px;
+            color: #bbb;
+        }
+
+        .slider-label .slider-value {
+            font-size: 12px;
+            font-weight: 600;
+            color: #fff;
+            font-family: 'Inter', monospace;
+            background: rgba(96,165,250,0.15);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(96,165,250,0.4);
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .preset-btn {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px 12px;
+            color: #ddd;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+
+        .preset-btn:hover {
+            background: rgba(96,165,250,0.15);
+            border-color: rgba(96,165,250,0.3);
+            transform: translateY(-1px);
+        }
+
+        .preset-btn.active {
+            background: linear-gradient(135deg, rgba(96,165,250,0.2), rgba(167,139,250,0.2));
+            border-color: rgba(96,165,250,0.5);
+            color: #fff;
+        }
+
+        .explanation {
+            background: rgba(167,139,250,0.08);
+            border: 1px solid rgba(167,139,250,0.15);
+            border-radius: 12px;
+            padding: 14px 16px;
+        }
+
+        .explanation h4 {
+            font-size: 12px;
+            font-weight: 600;
+            color: #a78bfa;
+            margin-bottom: 8px;
+        }
+
+        .explanation p {
+            font-size: 11px;
+            line-height: 1.7;
+            color: #aaa;
+        }
+
+        .explanation strong {
+            color: #e0e0e0;
+        }
+
+        .play-btn {
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Noto Sans JP', sans-serif;
+            width: 100%;
+        }
+
+        .play-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(96,165,250,0.3);
+        }
+
+        .legend {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: #999;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .phase-label {
+            position: absolute;
+            bottom: 20px;
+            right: 368px;
+            background: rgba(10,10,26,0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 12px 18px;
+            z-index: 10;
+            font-size: 13px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div id="canvas-container">
+            <div class="header-overlay">
+                <h1>🦵 膝バイオメカニクス・シミュレーター</h1>
+                <p>下山時の足のアライメントが膝上（大腿四頭筋腱）に与えるストレスを3Dで可視化</p>
+            </div>
+            <div class="stress-indicator" id="stressPanel">
+                <h3>⚡ リアルタイム応力計測</h3>
+                <div class="stress-bar-container">
+                    <div class="stress-bar-label">
+                        <span>大腿四頭筋腱（膝上）</span>
+                        <span class="value" id="quadStressVal">0%</span>
+                    </div>
+                    <div class="stress-bar">
+                        <div class="stress-bar-fill" id="quadStressBar" style="width:0%; background: #4ade80;"></div>
+                    </div>
+                </div>
+                <div class="stress-bar-container">
+                    <div class="stress-bar-label">
+                        <span>内側側副靭帯（MCL）</span>
+                        <span class="value" id="mclStressVal">0%</span>
+                    </div>
+                    <div class="stress-bar">
+                        <div class="stress-bar-fill" id="mclStressBar" style="width:0%; background: #4ade80;"></div>
+                    </div>
+                </div>
+                <div class="stress-bar-container">
+                    <div class="stress-bar-label">
+                        <span>膝蓋骨トラッキング偏位</span>
+                        <span class="value" id="patellaStressVal">0%</span>
+                    </div>
+                    <div class="stress-bar">
+                        <div class="stress-bar-fill" id="patellaStressBar" style="width:0%; background: #4ade80;"></div>
+                    </div>
+                </div>
+                <div class="stress-bar-container">
+                    <div class="stress-bar-label">
+                        <span>腸脛靭帯（ITB）外側</span>
+                        <span class="value" id="itbStressVal">0%</span>
+                    </div>
+                    <div class="stress-bar">
+                        <div class="stress-bar-fill" id="itbStressBar" style="width:0%; background: #4ade80;"></div>
+                    </div>
+                </div>
+                <div style="margin-top: 12px;">
+                    <div class="legend">
+                        <div class="legend-item"><div class="legend-dot" style="background:#4ade80;"></div>安全</div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#facc15;"></div>注意</div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#f87171;"></div>危険</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="panel">
+            <div>
+                <div class="panel-title">アライメント調整</div>
+                <div class="panel-subtitle">スライダーで足の角度を変えると応力が変化します</div>
+            </div>
+
+            <div class="control-group">
+                <h4>🦶 左足アライメント</h4>
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>足部回内/回外（Pronation）</span>
+                        <span class="slider-value" id="pronationVal">0°</span>
+                    </div>
+                    <input type="range" id="pronation" min="-20" max="20" value="0" step="1">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>つま先内/外旋（Toe In/Out）</span>
+                        <span class="slider-value" id="toeRotVal">0°</span>
+                    </div>
+                    <input type="range" id="toeRotation" min="-25" max="25" value="0" step="1">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>膝内反/外反（Valgus/Varus）</span>
+                        <span class="slider-value" id="kneeValgusVal">0°</span>
+                    </div>
+                    <input type="range" id="kneeValgus" min="-20" max="20" value="0" step="1">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>股関節内旋（Hip IR）</span>
+                        <span class="slider-value" id="hipRotVal">0°</span>
+                    </div>
+                    <input type="range" id="hipRotation" min="-15" max="15" value="0" step="1">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h4>⛰️ 下山条件</h4>
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>斜面角度</span>
+                        <span class="slider-value" id="slopeVal">20°</span>
+                    </div>
+                    <input type="range" id="slope" min="5" max="40" value="20" step="1">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>疲労度（行動時間）</span>
+                        <span class="slider-value" id="fatigueVal">0h</span>
+                    </div>
+                    <input type="range" id="fatigue" min="0" max="12" value="0" step="0.5">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>ザック重量</span>
+                        <span class="slider-value" id="loadVal">10kg</span>
+                    </div>
+                    <input type="range" id="load" min="0" max="25" value="10" step="1">
+                </div>
+            </div>
+
+            <button class="play-btn" id="animateBtn" onclick="toggleAnimation()">
+                ▶ 下山歩行アニメーション再生
+            </button>
+
+            <div class="preset-buttons">
+                <button class="preset-btn" onclick="setPreset('normal')">✅ 正常</button>
+                <button class="preset-btn" onclick="setPreset('pronation')">🦶 回内足</button>
+                <button class="preset-btn" onclick="setPreset('valgus')">🦵 膝外反</button>
+                <button class="preset-btn" onclick="setPreset('soccer')">⚽ 軸足</button>
+                <button class="preset-btn" onclick="setPreset('tired')">😵 疲労</button>
+                <button class="preset-btn" onclick="setPreset('bakane')">🏔️ バカ尾根</button>
+            </div>
+
+            <div class="explanation" id="explanationBox">
+                <h4>💡 現在の状態</h4>
+                <p id="explanationText">
+                    スライダーを動かすか、プリセットを選んで足のアライメントを変えてください。
+                    <strong>膝上の痛み</strong>がどのような足のズレから発生するかをリアルタイムで確認できます。
+                </p>
+            </div>
+
+            <div class="explanation">
+                <h4>📐 物理モデル</h4>
+                <p>
+                    <strong>Q角（大腿四頭筋角）</strong>: 大腿骨軸と膝蓋腱軸のなす角。正常10-15°。
+                    回内足・膝外反で増大→膝蓋骨が外側にトラッキング→<strong>膝上の大腿四頭筋腱に偏心負荷</strong>が集中。
+                    <br><br>
+                    下山では膝屈曲角40-60°で<strong>体重の3-4倍</strong>の力が膝蓋大腿関節にかかる。
+                    足のズレはこの力のベクトルを偏位させ、特定の組織に過負荷を生む。
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // === THREE.JS SETUP ===
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a1a);
+        scene.fog = new THREE.FogExp2(0x0a0a1a, 0.008);
+
+        const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+        camera.position.set(1.5, 1.0, 3);
+        camera.lookAt(0, 0.7, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x334466, 0.6);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        mainLight.position.set(5, 8, 5);
+        mainLight.castShadow = true;
+        scene.add(mainLight);
+
+        const fillLight = new THREE.DirectionalLight(0x6088ff, 0.3);
+        fillLight.position.set(-3, 4, -2);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0xa78bfa, 0.4);
+        rimLight.position.set(-2, 3, 5);
+        scene.add(rimLight);
+
+        // Ground (slope)
+        const groundGeo = new THREE.PlaneGeometry(12, 12, 20, 20);
+        const groundMat = new THREE.MeshStandardMaterial({
+            color: 0x1a1a2e,
+            roughness: 0.9,
+            metalness: 0.1,
+            wireframe: false
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Grid
+        const gridHelper = new THREE.GridHelper(12, 24, 0x222244, 0x151530);
+        scene.add(gridHelper);
+
+        // === HUMAN BODY MODEL ===
+        const bodyParts = {};
+        const jointSpheres = {};
+        const stressIndicators = {};
+
+        function createLimb(name, length, radius, color) {
+            const geo = new THREE.CylinderGeometry(radius, radius * 0.9, length, 12);
+            const mat = new THREE.MeshStandardMaterial({
+                color: color,
+                roughness: 0.3,
+                metalness: 0.6,
+                transparent: true,
+                opacity: 0.9
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.castShadow = true;
+            mesh.name = name;
+            return mesh;
+        }
+
+        function createJoint(name, radius, color) {
+            const geo = new THREE.SphereGeometry(radius, 16, 12);
+            const mat = new THREE.MeshStandardMaterial({
+                color: color,
+                roughness: 0.2,
+                metalness: 0.7,
+                emissive: color,
+                emissiveIntensity: 0.1
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.name = name;
+            return mesh;
+        }
+
+        // Create stress glow effect
+        function createStressGlow(name) {
+            const geo = new THREE.SphereGeometry(0.08, 16, 12);
+            const mat = new THREE.MeshBasicMaterial({
+                color: 0x4ade80,
+                transparent: true,
+                opacity: 0.0
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.name = name;
+            return mesh;
+        }
+
+        // Body hierarchy
+        const bodyGroup = new THREE.Group();
+        bodyGroup.position.set(0, 0, 0);
+        scene.add(bodyGroup);
+
+        // Pelvis
+        const pelvis = new THREE.Group();
+        pelvis.position.set(0, 1.05, 0);
+        bodyGroup.add(pelvis);
+
+        const pelvisMesh = createLimb('pelvis', 0.15, 0.12, 0x4488aa);
+        pelvisMesh.rotation.z = Math.PI / 2;
+        pelvisMesh.scale.x = 2.2;
+        pelvis.add(pelvisMesh);
+
+        // Torso
+        const torso = createLimb('torso', 0.55, 0.1, 0x5599bb);
+        torso.position.set(0, 0.35, 0);
+        pelvis.add(torso);
+
+        // Head
+        const head = createJoint('head', 0.1, 0x6699cc);
+        head.position.set(0, 0.7, 0);
+        pelvis.add(head);
+
+        // === LEFT LEG (main focus) ===
+        const leftHipJoint = new THREE.Group();
+        leftHipJoint.position.set(-0.12, 0, 0);
+        pelvis.add(leftHipJoint);
+
+        const leftHipSphere = createJoint('leftHip', 0.05, 0x60a5fa);
+        leftHipJoint.add(leftHipSphere);
+
+        // Left femur
+        const leftFemurGroup = new THREE.Group();
+        leftHipJoint.add(leftFemurGroup);
+
+        const leftFemur = createLimb('leftFemur', 0.45, 0.045, 0x60a5fa);
+        leftFemur.position.set(0, -0.225, 0);
+        leftFemurGroup.add(leftFemur);
+
+        // Left knee
+        const leftKneeJoint = new THREE.Group();
+        leftKneeJoint.position.set(0, -0.45, 0);
+        leftFemurGroup.add(leftKneeJoint);
+
+        const leftKneeSphere = createJoint('leftKnee', 0.05, 0x60a5fa);
+        leftKneeJoint.add(leftKneeSphere);
+
+        // Knee stress glow
+        const kneeStressGlow = createStressGlow('kneeStress');
+        kneeStressGlow.scale.set(2, 2, 2);
+        leftKneeJoint.add(kneeStressGlow);
+
+        // Suprapatellar stress (above knee)
+        const supraStressGlow = createStressGlow('supraStress');
+        supraStressGlow.position.set(0, 0.08, 0.03);
+        supraStressGlow.scale.set(1.5, 2.5, 1.5);
+        leftKneeJoint.add(supraStressGlow);
+        stressIndicators['supra'] = supraStressGlow;
+
+        // MCL stress (inner knee)
+        const mclStressGlow = createStressGlow('mclStress');
+        mclStressGlow.position.set(0.04, 0, 0);
+        mclStressGlow.scale.set(1.2, 1.8, 1.2);
+        leftKneeJoint.add(mclStressGlow);
+        stressIndicators['mcl'] = mclStressGlow;
+
+        // ITB stress (outer knee)
+        const itbStressGlow = createStressGlow('itbStress');
+        itbStressGlow.position.set(-0.04, 0.02, 0);
+        itbStressGlow.scale.set(1.2, 1.8, 1.2);
+        leftKneeJoint.add(itbStressGlow);
+        stressIndicators['itb'] = itbStressGlow;
+
+        // Left tibia
+        const leftTibiaGroup = new THREE.Group();
+        leftKneeJoint.add(leftTibiaGroup);
+
+        const leftTibia = createLimb('leftTibia', 0.42, 0.038, 0x60a5fa);
+        leftTibia.position.set(0, -0.21, 0);
+        leftTibiaGroup.add(leftTibia);
+
+        // Left ankle
+        const leftAnkleJoint = new THREE.Group();
+        leftAnkleJoint.position.set(0, -0.42, 0);
+        leftTibiaGroup.add(leftAnkleJoint);
+
+        const leftAnkleSphere = createJoint('leftAnkle', 0.035, 0x60a5fa);
+        leftAnkleJoint.add(leftAnkleSphere);
+
+        // Left foot
+        const leftFootGroup = new THREE.Group();
+        leftAnkleJoint.add(leftFootGroup);
+
+        const leftFoot = createLimb('leftFoot', 0.18, 0.03, 0x60a5fa);
+        leftFoot.rotation.x = Math.PI / 2;
+        leftFoot.position.set(0, -0.02, 0.07);
+        leftFootGroup.add(leftFoot);
+
+        // === RIGHT LEG (reference) ===
+        const rightHipJoint = new THREE.Group();
+        rightHipJoint.position.set(0.12, 0, 0);
+        pelvis.add(rightHipJoint);
+
+        const rightHipSphere = createJoint('rightHip', 0.05, 0x888899);
+        rightHipJoint.add(rightHipSphere);
+
+        const rightFemurGroup = new THREE.Group();
+        rightHipJoint.add(rightFemurGroup);
+
+        const rightFemur = createLimb('rightFemur', 0.45, 0.045, 0x666677);
+        rightFemur.position.set(0, -0.225, 0);
+        rightFemurGroup.add(rightFemur);
+
+        const rightKneeJoint = new THREE.Group();
+        rightKneeJoint.position.set(0, -0.45, 0);
+        rightFemurGroup.add(rightKneeJoint);
+
+        const rightKneeSphere = createJoint('rightKnee', 0.05, 0x888899);
+        rightKneeJoint.add(rightKneeSphere);
+
+        const rightTibiaGroup = new THREE.Group();
+        rightKneeJoint.add(rightTibiaGroup);
+
+        const rightTibia = createLimb('rightTibia', 0.42, 0.038, 0x666677);
+        rightTibia.position.set(0, -0.21, 0);
+        rightTibiaGroup.add(rightTibia);
+
+        const rightAnkleJoint = new THREE.Group();
+        rightAnkleJoint.position.set(0, -0.42, 0);
+        rightTibiaGroup.add(rightAnkleJoint);
+
+        const rightAnkleSphere = createJoint('rightAnkle', 0.035, 0x888899);
+        rightAnkleJoint.add(rightAnkleSphere);
+
+        const rightFootGroup = new THREE.Group();
+        rightAnkleJoint.add(rightFootGroup);
+
+        const rightFoot = createLimb('rightFoot', 0.18, 0.03, 0x666677);
+        rightFoot.rotation.x = Math.PI / 2;
+        rightFoot.position.set(0, -0.02, 0.07);
+        rightFootGroup.add(rightFoot);
+
+        // === FORCE VECTORS ===
+        const forceArrows = [];
+
+        function createForceArrow(color, name) {
+            const dir = new THREE.Vector3(0, -1, 0);
+            const origin = new THREE.Vector3(0, 0, 0);
+            const arrow = new THREE.ArrowHelper(dir, origin, 0.3, color, 0.05, 0.03);
+            arrow.visible = false;
+            arrow.name = name;
+            scene.add(arrow);
+            forceArrows.push(arrow);
+            return arrow;
+        }
+
+        const gravityArrow = createForceArrow(0xfacc15, 'gravity');
+        const reactionArrow = createForceArrow(0x4ade80, 'reaction');
+        const quadForceArrow = createForceArrow(0xf87171, 'quadForce');
+        const lateralForceArrow = createForceArrow(0xff6b9d, 'lateralForce');
+
+        // === STRESS CALCULATION ===
+        function calculateStress() {
+            const pronation = parseFloat(document.getElementById('pronation').value);
+            const toeRot = parseFloat(document.getElementById('toeRotation').value);
+            const kneeValgus = parseFloat(document.getElementById('kneeValgus').value);
+            const hipRot = parseFloat(document.getElementById('hipRotation').value);
+            const slope = parseFloat(document.getElementById('slope').value);
+            const fatigue = parseFloat(document.getElementById('fatigue').value);
+            const load = parseFloat(document.getElementById('load').value);
+
+            // Q-angle calculation
+            const baseQAngle = 12; // normal Q-angle
+            const qAngle = baseQAngle + kneeValgus * 0.8 + pronation * 0.5 + hipRot * 0.6;
+
+            // Fatigue multiplier (exponential increase after 6h)
+            const fatigueMult = 1 + Math.max(0, (fatigue - 4) * 0.15) + Math.pow(Math.max(0, fatigue - 6.5) * 0.1, 2);
+
+            // Load multiplier
+            const bodyWeight = 77.8; // kg
+            const totalWeight = bodyWeight + load;
+            const loadMult = totalWeight / bodyWeight;
+
+            // Slope multiplier (knee force = 3-4x bodyweight at 30-40° descent)
+            const slopeMult = 1 + (slope / 20) * 1.5;
+
+            // Stress calculations
+            const quadStress = Math.min(100, Math.abs(
+                (Math.abs(qAngle - 12) * 3 + slope * 1.2 + Math.abs(pronation) * 1.5) *
+                fatigueMult * loadMult * 0.4
+            ));
+
+            const mclStress = Math.min(100, Math.abs(
+                (Math.max(0, kneeValgus) * 4 + Math.max(0, pronation) * 2 + slope * 0.5) *
+                fatigueMult * loadMult * 0.5
+            ));
+
+            const patellaStress = Math.min(100, Math.abs(
+                (Math.abs(qAngle - 12) * 2.5 + Math.abs(toeRot) * 1.5 + slope * 0.8) *
+                fatigueMult * loadMult * 0.45
+            ));
+
+            const itbStress = Math.min(100, Math.abs(
+                (Math.max(0, -kneeValgus) * 3.5 + Math.max(0, -pronation) * 2 + Math.abs(hipRot) * 2) *
+                fatigueMult * loadMult * 0.4
+            ));
+
+            return { quadStress, mclStress, patellaStress, itbStress, qAngle, fatigueMult };
+        }
+
+        function getStressColor(value) {
+            if (value < 30) return '#4ade80';
+            if (value < 60) return '#facc15';
+            return '#f87171';
+        }
+
+        function getStressColorHex(value) {
+            if (value < 30) return 0x4ade80;
+            if (value < 60) return 0xfacc15;
+            return 0xf87171;
+        }
+
+        function updateStressUI(stress) {
+            const { quadStress, mclStress, patellaStress, itbStress } = stress;
+
+            document.getElementById('quadStressVal').textContent = Math.round(quadStress) + '%';
+            document.getElementById('quadStressBar').style.width = quadStress + '%';
+            document.getElementById('quadStressBar').style.background = getStressColor(quadStress);
+
+            document.getElementById('mclStressVal').textContent = Math.round(mclStress) + '%';
+            document.getElementById('mclStressBar').style.width = mclStress + '%';
+            document.getElementById('mclStressBar').style.background = getStressColor(mclStress);
+
+            document.getElementById('patellaStressVal').textContent = Math.round(patellaStress) + '%';
+            document.getElementById('patellaStressBar').style.width = patellaStress + '%';
+            document.getElementById('patellaStressBar').style.background = getStressColor(patellaStress);
+
+            document.getElementById('itbStressVal').textContent = Math.round(itbStress) + '%';
+            document.getElementById('itbStressBar').style.width = itbStress + '%';
+            document.getElementById('itbStressBar').style.background = getStressColor(itbStress);
+
+            // Update 3D stress glows
+            const supraGlow = stressIndicators['supra'];
+            supraGlow.material.color.setHex(getStressColorHex(quadStress));
+            supraGlow.material.opacity = quadStress / 200;
+
+            const mclGlow = stressIndicators['mcl'];
+            mclGlow.material.color.setHex(getStressColorHex(mclStress));
+            mclGlow.material.opacity = mclStress / 200;
+
+            const itbGlow = stressIndicators['itb'];
+            itbGlow.material.color.setHex(getStressColorHex(itbStress));
+            itbGlow.material.opacity = itbStress / 200;
+
+            kneeStressGlow.material.color.setHex(getStressColorHex(Math.max(quadStress, patellaStress)));
+            kneeStressGlow.material.opacity = Math.max(quadStress, patellaStress) / 250;
+
+            // Update explanation
+            updateExplanation(stress);
+        }
+
+        function updateExplanation(stress) {
+            const { quadStress, mclStress, patellaStress, itbStress, qAngle } = stress;
+            const el = document.getElementById('explanationText');
+            const maxStress = Math.max(quadStress, mclStress, patellaStress, itbStress);
+
+            if (maxStress < 20) {
+                el.innerHTML = '<strong>正常範囲。</strong>Q角=' + qAngle.toFixed(1) + '°。膝への負荷は均等に分散されています。このフォームを維持しましょう。';
+            } else if (quadStress >= mclStress && quadStress >= itbStress) {
+                el.innerHTML = '<strong>⚠️ 膝上（大腿四頭筋腱）に応力集中。</strong><br>Q角=' + qAngle.toFixed(1) + '°（正常12°）。足の回内・膝外反によりQ角が増大→膝蓋骨が外側にトラッキング→<strong>大腿四頭筋腱の内側に偏心負荷</strong>が集中。これが「膝上の痛み」の主因。';
+            } else if (mclStress > itbStress) {
+                el.innerHTML = '<strong>⚠️ 膝内側（MCL）に応力集中。</strong><br>膝外反により内側側副靭帯が牽引。下山の衝撃荷重と合わさり<strong>MCL損傷リスク</strong>が上昇。';
+            } else {
+                el.innerHTML = '<strong>⚠️ 膝外側（ITB）に応力集中。</strong><br>膝内反・回外足により腸脛靭帯が過緊張。<strong>ランナー膝（ITBS）</strong>の典型パターン。';
+            }
+        }
+
+        // === BODY POSE UPDATE ===
+        function updateBodyPose() {
+            const pronation = parseFloat(document.getElementById('pronation').value);
+            const toeRot = parseFloat(document.getElementById('toeRotation').value);
+            const kneeValgus = parseFloat(document.getElementById('kneeValgus').value);
+            const hipRot = parseFloat(document.getElementById('hipRotation').value);
+            const slope = parseFloat(document.getElementById('slope').value);
+
+            // Base descent pose
+            const slopeRad = slope * Math.PI / 180;
+
+            // Slope the ground
+            ground.rotation.x = -Math.PI / 2 + slopeRad * 0.3;
+            gridHelper.rotation.x = slopeRad * 0.3;
+
+            if (!isAnimating) {
+                // Left leg - apply misalignment
+                const kneeFlexion = -0.6 - slopeRad * 0.5; // More flexion on steeper slopes
+                leftFemurGroup.rotation.x = kneeFlexion * 0.5;
+                leftFemurGroup.rotation.z = kneeValgus * Math.PI / 180;
+
+                leftTibiaGroup.rotation.x = -kneeFlexion * 0.8;
+
+                leftFootGroup.rotation.z = pronation * Math.PI / 180;
+                leftFootGroup.rotation.y = toeRot * Math.PI / 180;
+
+                leftHipJoint.rotation.y = hipRot * Math.PI / 180;
+
+                // Right leg - normal
+                rightFemurGroup.rotation.x = -0.2;
+                rightTibiaGroup.rotation.x = 0.1;
+            }
+
+            // Update slider displays
+            document.getElementById('pronationVal').textContent = pronation + '°';
+            document.getElementById('toeRotVal').textContent = toeRot + '°';
+            document.getElementById('kneeValgusVal').textContent = kneeValgus + '°';
+            document.getElementById('hipRotVal').textContent = hipRot + '°';
+            document.getElementById('slopeVal').textContent = slope + '°';
+            document.getElementById('fatigueVal').textContent = document.getElementById('fatigue').value + 'h';
+            document.getElementById('loadVal').textContent = document.getElementById('load').value + 'kg';
+
+            // Calculate and display stress
+            const stress = calculateStress();
+            updateStressUI(stress);
+
+            // Update left leg color based on stress
+            const maxStress = Math.max(stress.quadStress, stress.mclStress, stress.patellaStress);
+            const legColor = getStressColorHex(maxStress);
+            leftFemur.material.emissive = new THREE.Color(legColor);
+            leftFemur.material.emissiveIntensity = maxStress / 300;
+            leftTibia.material.emissive = new THREE.Color(legColor);
+            leftTibia.material.emissiveIntensity = maxStress / 400;
+        }
+
+        // === ANIMATION ===
+        let isAnimating = false;
+        let animTime = 0;
+
+        function toggleAnimation() {
+            isAnimating = !isAnimating;
+            document.getElementById('animateBtn').textContent = isAnimating ? '⏸ アニメーション停止' : '▶ 下山歩行アニメーション再生';
+        }
+
+        function animateWalking(time) {
+            const speed = 2;
+            const t = time * speed;
+            const cycle = t % (Math.PI * 2);
+
+            const pronation = parseFloat(document.getElementById('pronation').value);
+            const toeRot = parseFloat(document.getElementById('toeRotation').value);
+            const kneeValgus = parseFloat(document.getElementById('kneeValgus').value);
+            const hipRot = parseFloat(document.getElementById('hipRotation').value);
+            const slope = parseFloat(document.getElementById('slope').value);
+            const slopeRad = slope * Math.PI / 180;
+
+            // Walking gait cycle
+            const leftPhase = Math.sin(cycle);
+            const rightPhase = Math.sin(cycle + Math.PI);
+
+            // Left leg with misalignment
+            const lHipFlex = -0.3 + leftPhase * 0.25 - slopeRad * 0.3;
+            const lKneeFlex = Math.max(-1.2, -0.3 - Math.abs(leftPhase) * 0.5 - slopeRad * 0.3);
+
+            leftFemurGroup.rotation.x = lHipFlex;
+            leftFemurGroup.rotation.z = kneeValgus * Math.PI / 180 * (0.5 + 0.5 * Math.abs(leftPhase));
+            leftTibiaGroup.rotation.x = -lKneeFlex;
+            leftFootGroup.rotation.z = pronation * Math.PI / 180;
+            leftFootGroup.rotation.y = toeRot * Math.PI / 180;
+            leftHipJoint.rotation.y = hipRot * Math.PI / 180 * (0.5 + 0.5 * Math.abs(leftPhase));
+
+            // Right leg - normal
+            const rHipFlex = -0.3 + rightPhase * 0.25 - slopeRad * 0.3;
+            const rKneeFlex = Math.max(-1.2, -0.3 - Math.abs(rightPhase) * 0.5 - slopeRad * 0.3);
+
+            rightFemurGroup.rotation.x = rHipFlex;
+            rightTibiaGroup.rotation.x = -rKneeFlex;
+
+            // Body bob
+            pelvis.position.y = 1.05 + Math.abs(Math.sin(cycle * 2)) * 0.02;
+            pelvis.rotation.y = Math.sin(cycle) * 0.03;
+
+            // Update stress with dynamic component
+            const impactPhase = Math.max(0, -leftPhase);
+            const dynamicStress = calculateStress();
+            dynamicStress.quadStress *= (1 + impactPhase * 0.3);
+            dynamicStress.mclStress *= (1 + impactPhase * 0.3);
+            dynamicStress.patellaStress *= (1 + impactPhase * 0.3);
+            dynamicStress.itbStress *= (1 + impactPhase * 0.2);
+            updateStressUI(dynamicStress);
+        }
+
+        // === PRESETS ===
+        function setPreset(name) {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            switch(name) {
+                case 'normal':
+                    setSliders(0, 0, 0, 0, 20, 0, 10);
+                    break;
+                case 'pronation':
+                    setSliders(15, 10, 8, 5, 25, 2, 12);
+                    break;
+                case 'valgus':
+                    setSliders(5, 0, 15, 10, 25, 3, 12);
+                    break;
+                case 'tired':
+                    setSliders(10, 8, 12, 8, 30, 9, 15);
+                    break;
+                case 'soccer':
+                    setSliders(8, 15, 5, -8, 20, 0, 10);
+                    break;
+                case 'bakane':
+                    setSliders(12, 12, 10, 5, 35, 9.5, 12);
+                    break;
+            }
+            updateBodyPose();
+        }
+
+        function setSliders(pro, toe, val, hip, slope, fat, load) {
+            document.getElementById('pronation').value = pro;
+            document.getElementById('toeRotation').value = toe;
+            document.getElementById('kneeValgus').value = val;
+            document.getElementById('hipRotation').value = hip;
+            document.getElementById('slope').value = slope;
+            document.getElementById('fatigue').value = fat;
+            document.getElementById('load').value = load;
+        }
+
+        // === EVENT LISTENERS ===
+        document.querySelectorAll('input[type="range"]').forEach(slider => {
+            slider.addEventListener('input', updateBodyPose);
+        });
+
+        // === CAMERA ORBIT ===
+        let mouseX = 0, mouseY = 0;
+        let isDragging = false;
+        let cameraAngle = 0.8;
+        let cameraHeight = 1.0;
+        let cameraDistance = 3;
+
+        container.addEventListener('mousedown', (e) => { isDragging = true; });
+        container.addEventListener('mouseup', () => { isDragging = false; });
+        container.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                cameraAngle += e.movementX * 0.01;
+                cameraHeight = Math.max(0.5, Math.min(5, cameraHeight - e.movementY * 0.01));
+            }
+        });
+        container.addEventListener('wheel', (e) => {
+            cameraDistance = Math.max(2, Math.min(10, cameraDistance + e.deltaY * 0.005));
+        });
+
+        // === RESIZE ===
+        function onResize() {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+        window.addEventListener('resize', onResize);
+        onResize();
+
+        // === RENDER LOOP ===
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isAnimating) {
+                animTime += 0.016;
+                animateWalking(animTime);
+            }
+
+            // Camera orbit
+            camera.position.x = Math.sin(cameraAngle) * cameraDistance;
+            camera.position.z = Math.cos(cameraAngle) * cameraDistance;
+            camera.position.y = cameraHeight;
+            camera.lookAt(0, 1.0, 0);
+
+            // Pulsing stress glows
+            const pulse = 0.5 + Math.sin(Date.now() * 0.005) * 0.3;
+            Object.values(stressIndicators).forEach(glow => {
+                if (glow.material.opacity > 0.01) {
+                    glow.scale.setScalar(1 + pulse * 0.3);
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // Initialize
+        updateBodyPose();
+        animate();
+    </script>
+</body>
+</html>
