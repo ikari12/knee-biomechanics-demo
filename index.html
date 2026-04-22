@@ -152,7 +152,7 @@
                 📚 References<br>
                 [1] Kuster et al. (1997) <i>J Bone Joint Surg Br</i> 79(1):109-113<br>
                 [2] Schwameder et al. (1999) <i>J Sports Sci</i> 17(12):969-978<br>
-                [3] Kuster et al. (1995) <i>Knee Surg Sports Traumatol Arthrosc</i> 3(1):35-38
+                [3] Kuster et al. (1994) <i>Knee Surg Sports Traumatol Arthrosc</i> 2(1):2-7
             </div>
         </div>
 
@@ -192,10 +192,10 @@
     //  BIOMECHANICS REFERENCE VALUES (degrees → radians)
     //  Sources:
     //  [1] Kuster et al. 1997 J Bone Joint Surg Br 79(1):109-113
-    //      - Downhill patellofemoral force: up to 8x BW
+    //      - Downhill tibiofemoral compressive force: up to 8x BW
     //  [2] Schwameder et al. 1999 J Sports Sci 17(12):969-978
     //      - Hiking poles reduce knee extensor moment by 12-25%
-    //  [3] Kuster et al. 1995 Knee Surg Sports Traumatol Arthrosc 3(1):35-38
+    //  [3] Kuster et al. 1994 Knee Surg Sports Traumatol Arthrosc 2(1):2-7
     //      - Downhill walk: knee flex at IC ~22°, peak stance ~44°
     //  [4] Lay et al. 2006 J Biomech 39(9):1621-1628
     //      - Decline walk: increased knee extensor moment, trunk lean
@@ -403,7 +403,7 @@
         const load = params.load;
         const fatMul = 1 + Math.max(0, (fat-4)*0.15) + Math.pow(Math.max(0, fat-6.5)*0.12, 2);
         const slopeFactor = slope / 25;
-        // Patellofemoral force: 3.5-8x BW at steep decline [Kuster 1995]
+        // Tibiofemoral compressive force: up to 8x BW at steep decline [Kuster 1997]
         const slopeStress = 1 + (slope - 10) * 0.06;
         const loadMul = (77.8 + load) / 77.8;
         // Body forward lean ~5-8 deg at 25 deg slope [Lay 2006]

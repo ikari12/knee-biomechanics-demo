@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>膝バイオメカニクス解析 — 詳細・参考文献</title>
+    <meta name="description" content="下山時の膝裏痛に対する応力モデルの計算詳細、テーピング手順、事前テスト、参考文献">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background: #0a0a1a;
+            color: #d4d4d8;
+            line-height: 1.8;
+            font-size: 14px;
+        }
+        /* --- Header --- */
+        .hero {
+            background: linear-gradient(135deg, rgba(96,165,250,0.12), rgba(167,139,250,0.12));
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            padding: 48px 24px 36px;
+            text-align: center;
+        }
+        .hero h1 {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .hero p { font-size: 13px; color: #a1a1aa; max-width: 600px; margin: 0 auto; }
+        .hero .back-link {
+            display: inline-block;
+            margin-top: 16px;
+            color: #60a5fa;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 8px 20px;
+            border: 1px solid rgba(96,165,250,0.3);
+            border-radius: 20px;
+            transition: all 0.2s;
+        }
+        .hero .back-link:hover {
+            background: rgba(96,165,250,0.1);
+            transform: translateY(-1px);
+        }
+        /* --- Navigation --- */
+        .toc {
+            max-width: 760px;
+            margin: 32px auto 0;
+            padding: 0 24px;
+        }
+        .toc-inner {
+            background: rgba(15,15,30,0.8);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 20px 28px;
+            backdrop-filter: blur(12px);
+        }
+        .toc h3 {
+            font-size: 11px;
+            font-weight: 600;
+            color: #a78bfa;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .toc a {
+            display: block;
+            color: #60a5fa;
+            text-decoration: none;
+            font-size: 13px;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            transition: color 0.2s;
+        }
+        .toc a:last-child { border-bottom: none; }
+        .toc a:hover { color: #93c5fd; }
+        .toc a .badge {
+            display: inline-block;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 8px;
+            margin-right: 8px;
+            font-weight: 600;
+        }
+        .badge-d1 { background: rgba(96,165,250,0.15); color: #60a5fa; }
+        .badge-d2 { background: rgba(74,222,128,0.15); color: #4ade80; }
+        .badge-d3 { background: rgba(251,191,36,0.15); color: #fbbf24; }
+        .badge-d4 { background: rgba(248,113,113,0.15); color: #f87171; }
+        .badge-d5 { background: rgba(167,139,250,0.15); color: #a78bfa; }
+        .badge-ref { background: rgba(255,255,255,0.06); color: #a1a1aa; }
+        /* --- Content --- */
+        .content {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 0 24px 80px;
+        }
+        .section {
+            margin-top: 48px;
+            background: rgba(15,15,30,0.6);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 28px 32px;
+            backdrop-filter: blur(8px);
+        }
+        .section h2 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .section h2 .icon { margin-right: 8px; }
+        .section h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: #a78bfa;
+            margin: 24px 0 10px;
+        }
+        .section p, .section li {
+            font-size: 13px;
+            color: #a1a1aa;
+            line-height: 1.85;
+        }
+        .section strong { color: #e4e4e7; }
+        .section ul { list-style: none; padding-left: 0; }
+        .section li { padding: 3px 0; }
+        .section li::before { content: '・'; color: #60a5fa; margin-right: 4px; }
+        /* Formula block */
+        .formula {
+            background: rgba(96,165,250,0.06);
+            border: 1px solid rgba(96,165,250,0.15);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin: 16px 0;
+            font-family: 'Inter', monospace;
+            font-size: 13px;
+            color: #93c5fd;
+            line-height: 2;
+            overflow-x: auto;
+        }
+        .formula .comment { color: #6b7280; font-size: 11px; }
+        /* Table */
+        .param-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 12px;
+        }
+        .param-table th {
+            text-align: left;
+            padding: 8px 12px;
+            font-weight: 600;
+            color: #a78bfa;
+            border-bottom: 1px solid rgba(167,139,250,0.2);
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+        .param-table td {
+            padding: 6px 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            color: #a1a1aa;
+        }
+        .param-table td:first-child { color: #d4d4d8; font-weight: 500; }
+        .param-table tr:last-child td { border-bottom: none; }
+        /* Example block */
+        .example {
+            background: rgba(74,222,128,0.04);
+            border-left: 3px solid rgba(74,222,128,0.3);
+            border-radius: 0 10px 10px 0;
+            padding: 12px 16px;
+            margin: 12px 0;
+            font-size: 12px;
+            color: #a1a1aa;
+        }
+        .example .label { color: #4ade80; font-weight: 600; font-size: 11px; margin-bottom: 4px; }
+        /* Note block */
+        .note {
+            background: rgba(251,191,36,0.04);
+            border-left: 3px solid rgba(251,191,36,0.3);
+            border-radius: 0 10px 10px 0;
+            padding: 12px 16px;
+            margin: 12px 0;
+            font-size: 12px;
+            color: #a1a1aa;
+        }
+        .note .label { color: #fbbf24; font-weight: 600; font-size: 11px; margin-bottom: 4px; }
+        /* Warning block */
+        .warn {
+            background: rgba(248,113,113,0.04);
+            border-left: 3px solid rgba(248,113,113,0.3);
+            border-radius: 0 10px 10px 0;
+            padding: 12px 16px;
+            margin: 12px 0;
+            font-size: 12px;
+            color: #a1a1aa;
+        }
+        .warn .label { color: #f87171; font-weight: 600; font-size: 11px; margin-bottom: 4px; }
+        /* Reference */
+        .ref-item {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 12px;
+        }
+        .ref-item:last-child { border-bottom: none; }
+        .ref-num {
+            display: inline-block;
+            background: rgba(96,165,250,0.12);
+            color: #60a5fa;
+            font-weight: 700;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            margin-right: 8px;
+        }
+        .ref-title { color: #d4d4d8; font-weight: 500; }
+        .ref-journal { color: #6b7280; font-style: italic; }
+        .ref-note { color: #a78bfa; font-size: 11px; margin-top: 2px; }
+        /* Taping steps */
+        .step-list { counter-reset: step; padding-left: 0; }
+        .step-list li {
+            counter-increment: step;
+            padding: 10px 0 10px 40px;
+            position: relative;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .step-list li:last-child { border-bottom: none; }
+        .step-list li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            top: 10px;
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+        }
+        /* Checklist */
+        .check-list li::before { content: '□'; color: #60a5fa; font-size: 14px; }
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 32px 24px;
+            font-size: 11px;
+            color: #52525b;
+            border-top: 1px solid rgba(255,255,255,0.04);
+        }
+        .footer a { color: #60a5fa; text-decoration: none; }
+        /* Responsive */
+        @media (max-width: 640px) {
+            .hero h1 { font-size: 18px; }
+            .section { padding: 20px 18px; }
+            .param-table { font-size: 11px; }
+            .param-table th, .param-table td { padding: 5px 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="hero">
+    <h1>📐 膝バイオメカニクス解析 — 詳細</h1>
+    <p>応力モデルの計算パラメータ、式の読み方、テーピング手順、事前テスト、参考文献</p>
+    <a href="./" class="back-link">← 3Dシミュレーターに戻る</a>
+</div>
+
+<nav class="toc">
+    <div class="toc-inner">
+        <h3>📑 目次</h3>
+        <a href="#d1"><span class="badge badge-d1">D1</span>応力モデルの計算パラメータ</a>
+        <a href="#d2"><span class="badge badge-d2">D2</span>式の読み方 — alignMag・疲労・衝撃</a>
+        <a href="#d3"><span class="badge badge-d3">D3</span>増悪因子の推定根拠</a>
+        <a href="#d4"><span class="badge badge-d4">D4</span>モデルの限界（Limitations）</a>
+        <a href="#d5"><span class="badge badge-d5">D5</span>テーピング手順・事前テスト・チェックリスト</a>
+        <a href="#ref"><span class="badge badge-ref">📚</span>参考文献</a>
+    </div>
+</nav>
+
+<main class="content">
+
+    <!-- D1 -->
+    <div class="section" id="d1">
+        <h2><span class="icon">⚙️</span>D1. 応力モデルの計算パラメータ</h2>
+
+        <div class="formula">
+            応力(%) = (base + 疲労h × 疲労感度 + 衝撃 × 衝撃感度) × 勾配係数 × 荷重係数 × ストック係数
+        </div>
+
+        <h3>アライメント強度 alignMag</h3>
+        <div class="formula">
+            alignMag = min(1, (|外旋|/15 + |回内|/10 + |膝外反|/12 + |股関節IR|/10) / 3)
+            <br><span class="comment">各除数(15, 10, 12, 10)は文献上の典型的な異常値の上限を参考に設定</span>
+        </div>
+
+        <table class="param-table">
+            <tr><th>状態</th><th>パラメータ</th><th>alignMag</th></tr>
+            <tr><td>軸足癖（現状）</td><td>15 / 8 / 5 / -8</td><td><strong>1.0</strong></td></tr>
+            <tr><td>R09目標</td><td>8 / 4 / 3 / -5</td><td><strong>0.55</strong></td></tr>
+            <tr><td>テーピング補正</td><td>3 / 5 / 2 / -3</td><td><strong>0.39</strong></td></tr>
+            <tr><td>理想</td><td>0 / 0 / 0 / 0</td><td><strong>0.0</strong></td></tr>
+        </table>
+
+        <h3>筋肉パラメータ（alignMag=0 → 1 で線形補間）</h3>
+        <table class="param-table">
+            <tr><th>筋肉</th><th>base</th><th>疲労感度</th><th>衝撃感度</th></tr>
+            <tr><td>膝窩筋</td><td>5 → 20</td><td>1.0 → 2.8</td><td>4 → 9</td></tr>
+            <tr><td>腓腹筋</td><td>3 → 15</td><td>0.7 → 2.2</td><td>3 → 8</td></tr>
+            <tr><td>ハムストリング</td><td>4 → 18</td><td>0.9 → 2.6</td><td>3 → 7</td></tr>
+            <tr><td>大腿四頭筋腱</td><td>3 → 12</td><td>0.6 → 1.8</td><td>2 → 6</td></tr>
+        </table>
+        <div class="note">
+            <div class="label">※ キャリブレーション</div>
+            膝窩筋が alignMag=1.0, 9h, 25°, 12kg でちょうど100%になるよう逆算した数値です。
+        </div>
+
+        <h3>環境係数</h3>
+        <table class="param-table">
+            <tr><th>係数</th><th>式</th><th>根拠</th></tr>
+            <tr><td>勾配係数</td><td>1 + (slope° - 10) × 0.04<br><span style="color:#6b7280">10°:1.0 / 25°:1.6 / 35°:2.0</span></td><td>Kuster [1][3] の傾向を線形近似</td></tr>
+            <tr><td>荷重係数</td><td>(77.8 + load_kg) / 77.8<br><span style="color:#6b7280">0kg:1.0 / 12kg:1.15</span></td><td>体重77.8kg（実測値）</td></tr>
+            <tr><td>ストック係数</td><td>0.75 / 1.0<br><span style="color:#6b7280">あり:0.75 / なし:1.0</span></td><td>Schwameder [2]: 12-25%低減の中央値</td></tr>
+            <tr><td>衝撃</td><td>0〜1（正規化値）<br><span style="color:#6b7280">通常:1.0 / Short Steps:0.6-0.7</span></td><td>Lay [4] の歩幅短縮効果から推定</td></tr>
+        </table>
+    </div>
+
+    <!-- D2 -->
+    <div class="section" id="d2">
+        <h2><span class="icon">📖</span>D2. 式の読み方</h2>
+
+        <h3>❶ alignMag が「体質」を決める</h3>
+        <p>alignMag は足のズレを 0〜1 で表す指標です。各筋肉の base, 疲労感度, 衝撃感度 を線形補間で決定します。</p>
+        <div class="formula">
+            パラメータ値 = 理想値 + alignMag × (軸足癖値 - 理想値)
+        </div>
+        <div class="example">
+            <div class="label">例: 膝窩筋の base</div>
+            alignMag = 0.0 → base = 5<br>
+            alignMag = 0.55 → base = 5 + 0.55 × 15 = <strong style="color:#4ade80">13.25</strong><br>
+            alignMag = 1.0 → base = 20
+        </div>
+        <p>→ アライメントが悪いほどスタート地点の負荷が高く、時間や衝撃に対する「効き」も大きくなります。</p>
+
+        <h3>❷ 疲労h が「時間経過による蓄積」を加算</h3>
+        <p><strong>疲労h × 疲労感度</strong> として加算されます。疲労感度は❶でalignMagから決まるため、アライメントが悪い人ほど蓄積が速くなります。</p>
+        <div class="example">
+            <div class="label">例: 膝窩筋, 9h歩行</div>
+            alignMag=0.0 → 9 × 1.0 = <strong>+9</strong><br>
+            alignMag=1.0 → 9 × 2.8 = <strong>+25.2</strong>（同じ9hでも+16.2の差）
+        </div>
+
+        <h3>❸ 衝撃が「一歩あたりのインパクト」を加算</h3>
+        <p><strong>衝撃 × 衝撃感度</strong> として加算されます。Short Stepsで衝撃を0.65程度に抑えると:</p>
+        <div class="example">
+            <div class="label">例: alignMag=1.0 での衝撃低減効果</div>
+            通常歩行 → 1.0 × 9 = <strong>+9</strong><br>
+            Short Steps → 0.65 × 9 = <strong>+5.85</strong>（約35%低減）
+        </div>
+    </div>
+
+    <!-- D3 -->
+    <div class="section" id="d3">
+        <h2><span class="icon">🔍</span>D3. 増悪因子の推定根拠</h2>
+        <p>本文2章の増悪因子表に記載した推定値の根拠です。</p>
+
+        <h3>疲労係数 ×2.5</h3>
+        <p>下山は偏心収縮の連続であり、長時間の負荷で筋疲労が蓄積し膝窩筋への集中が増す傾向は [1] の力学的知見と整合しますが、「9hで×2.5」という具体的数値は自分の痛み発現パターンからの逆算推定値です。</p>
+
+        <h3>外旋係数 ×3-4</h3>
+        <p>膝窩筋は脛骨内旋の主動筋であり、外旋が大きいほど内旋補正トルクが増大します。定性的には Tiberio 1987 [7] の運動連鎖モデル（回内→脛骨内旋→代償動作）と整合しますが、具体的倍率は文献値ではありません。</p>
+
+        <div class="note">
+            <div class="label">※ 逆算キャリブレーションの方法論</div>
+            文献は各介入の「方向性」（ストックは負荷を減らす、外旋は負荷を増やす）を示してくれますが、個人の条件での絶対値は載っていません。そこで本モデルでは「9h+25°+12kgで毎回痛みが出る」という観測点を100%とし、文献の方向性を保ちながらパラメータを逆算しています。
+        </div>
+    </div>
+
+    <!-- D4 -->
+    <div class="section" id="d4">
+        <h2><span class="icon">⚠️</span>D4. モデルの限界（Limitations）</h2>
+        <p>本モデルは1個人の体験をもとにキャリブレーションした簡易モデルです。介入の相対比較（「AよりBが効く」）に有効ですが、以下の限界があります。</p>
+
+        <div class="warn">
+            <div class="label">1. n=1 キャリブレーション</div>
+            全パラメータは自分自身の観測点に合わせたものです。応力の絶対値（59%や100%等）はあくまでモデル内の相対数値です。
+        </div>
+        <div class="warn">
+            <div class="label">2. 線形仮定</div>
+            実際の筋疲労は非線形に蓄積する可能性が高いですが、簡略化のため線形項としています。12h超では過小評価のリスクがあります。
+        </div>
+        <div class="warn">
+            <div class="label">3. 単一筋モデル</div>
+            膝窩筋を「主な痛みの源」として単純化しています。実際には他の構造物（半月板, 後十字靭帯等）も関与しうるため、医師の診断なしに原因を断定することはできません。
+        </div>
+        <div class="warn">
+            <div class="label">4. 対策効果の未検証</div>
+            テーピング・インソールの効果（回内-50%等）は [5] の値ですが、自分の膝窩筋応力への実際の影響は未検証です。R09実践後に検証予定です。
+        </div>
+    </div>
+
+    <!-- D5 -->
+    <div class="section" id="d5">
+        <h2><span class="icon">🩹</span>D5. テーピング手順・事前テスト・チェックリスト</h2>
+
+        <h3>テーピング方法（足首回内制限 — 靴下の下に巻く）</h3>
+        <ul class="step-list">
+            <li>素足に直接巻く（靴下の下）。かぶれ防止にアンダーラップを先に巻くと良い</li>
+            <li>内果（内くるぶし）下から外側へテープを引く</li>
+            <li>踵の下を回して内側へ戻す（ヒールロック）</li>
+            <li>2-3回繰り返してアーチを持ち上げる方向にテンション</li>
+            <li>上からアンカーテープで固定</li>
+            <li>その上から登山用靴下を履く → 登山靴を履く</li>
+        </ul>
+        <div class="note">
+            <div class="label">※ テープの選び方</div>
+            非伸縮テープ（ホワイトテープ 38mm幅）推奨。「ガチガチ」ではなく「サポート」程度のテンションに留める。事前に家で練習しておくこと（所要時間 5分）。
+        </div>
+
+        <h3>シミュレーターでの検証方法</h3>
+        <ul>
+            <li><a href="./" style="color:#60a5fa">デモを開く</a> → 同時再生</li>
+            <li>問題側: 回内8°, 外旋15°, 膝外反5° → 膝窩筋 100%（赤）</li>
+            <li>スライダーで補正: 回内 8°→3°、外旋 15°→8° → 膝窩筋 60-70%（黄）</li>
+            <li>ストック2本チェック → 45-50%（持続可能）</li>
+        </ul>
+
+        <h3>事前テスト（本番前に必須）</h3>
+        <ul class="check-list">
+            <li>テーピング歩行テスト: 装着状態で 10km or 2h の歩行（起伏のある場所）→ 擦れ・代償動作の有無確認</li>
+            <li>インソール + テーピング併用テスト: 登山靴内でのフィット → 圧迫・鬱血・しびれの確認</li>
+        </ul>
+
+        <h3>事前準備チェックリスト</h3>
+        <ul class="check-list">
+            <li>ストック2本（衝撃吸収型）</li>
+            <li>テーピングテープ（ホワイトテープ 38mm + アンダーラップ）</li>
+            <li>回内制限インソール（靴に装着済み）</li>
+            <li>膝サポーター（予備として）</li>
+            <li>テーピングハサミ（途中で緩める/除去するため）</li>
+            <li>予備テープ（巻き直し用）</li>
+        </ul>
+    </div>
+
+    <!-- References -->
+    <div class="section" id="ref">
+        <h2><span class="icon">📚</span>参考文献</h2>
+
+        <div class="ref-item">
+            <span class="ref-num">1</span>
+            <span class="ref-title">Kuster M, Wood GA, Stachowiak GW, Gächter A (1997)</span><br>
+            <span class="ref-journal">"Joint load considerations in total knee replacement" J Bone Joint Surg Br 79(1):109-113</span>
+            <div class="ref-note">→ 下山時の脛骨大腿圧縮力（骨間力）= 最大8×体重; 筋力が骨間力の80%</div>
+        </div>
+        <div class="ref-item">
+            <span class="ref-num">2</span>
+            <span class="ref-title">Schwameder H, Roithner R, Müller E, et al. (1999)</span><br>
+            <span class="ref-journal">"Knee joint forces during downhill walking with hiking poles" J Sports Sci 17(12):969-978</span>
+            <div class="ref-note">→ ストックで膝伸展モーメント 12-25%低減</div>
+        </div>
+        <div class="ref-item">
+            <span class="ref-num">3</span>
+            <span class="ref-title">Kuster M, Wood GA, Sakurai S, Blatter G (1994)</span><br>
+            <span class="ref-journal">"Downhill walking: a stressful task for the anterior cruciate ligament?" Knee Surg Sports Traumatol Arthrosc 2(1):2-7</span>
+            <div class="ref-note">→ 下山時の膝関節負荷増大; 歩行キネマティクス</div>
+        </div>
+        <div class="ref-item">
+            <span class="ref-num">4</span>
+            <span class="ref-title">Lay AN, Hass CJ, Gregor RJ (2006)</span><br>
+            <span class="ref-journal">"The effects of sloped surfaces on locomotion" J Biomech 39(9):1621-1628</span>
+            <div class="ref-note">→ 下り坂で膝伸展モーメント増大, 体幹前傾増加</div>
+        </div>
+        <div class="ref-item">
+            <span class="ref-num">5</span>
+            <span class="ref-title">Mündermann A, Nigg BM, Humble RN, Stefanyshyn DJ (2003)</span><br>
+            <span class="ref-journal">"Foot orthotics affect lower extremity kinematics and kinetics during running" Clin Biomech 18(3):254-262</span>
+            <div class="ref-note">→ インソール/サポーターで回内制御→膝内旋モーメント減少</div>
+        </div>
+        <div class="ref-item">
+            <span class="ref-num">6</span>
+            <span class="ref-title">Willems TM, et al. (2012)</span><br>
+            <span class="ref-journal">"Intrinsic risk factors for exercise-related lower leg pain" Br J Sports Med 46:299-305</span>
+            <div class="ref-note">→ 回内足と下肢痛の関連</div>
+        </div>
+        <div class="ref-item">
+            <span class="ref-num">7</span>
+            <span class="ref-title">Tiberio D (1987)</span><br>
+            <span class="ref-journal">"The effect of excessive subtalar joint pronation on patellofemoral mechanics: a theoretical model" J Orthop Sports Phys Ther 9(4):160-165</span>
+            <div class="ref-note">→ 過度の回内→脛骨内旋→大腿骨代償回旋→膝蓋大腿関節異常の運動連鎖モデル</div>
+        </div>
+        <div class="ref-item">
+            <span class="ref-num">8</span>
+            <span class="ref-title">Powers CM (2010)</span><br>
+            <span class="ref-journal">"The influence of abnormal hip mechanics on knee injury: a biomechanical perspective" J Orthop Sports Phys Ther 40(2):42-51</span>
+            <div class="ref-note">→ 股関節・骨盤・体幹の異常が運動連鎖で膝に波及; 一箇所の矯正が他関節への応力転移を引き起こすリスク</div>
+        </div>
+    </div>
+
+</main>
+
+<footer class="footer">
+    <a href="./">← 3Dシミュレーターに戻る</a>
+    <br><br>
+    ⚽🏔️ サッカーの癖は少年時代の勲章．消すのではなく，うまく付き合っていく ☺️
+</footer>
+
+</body>
+</html>
